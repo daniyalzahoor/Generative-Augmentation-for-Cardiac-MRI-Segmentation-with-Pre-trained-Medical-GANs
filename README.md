@@ -74,4 +74,4 @@ DOCKERHUB_USER=isammalik docker compose -f docker-compose.hub.yml config
 | `docker-compose.hub.yml` | **Pull-only** (`image:` + `${DOCKERHUB_USER:?…}`) |
 | `bin/push-dockerhub.sh` | Multi-arch buildx push to Docker Hub |
 
-Training weights and generated data under `application/ml/checkpoints/`, `application/ml/data/processed/`, etc. are intended to be **committable** when you ship demo artefacts; only large optional corpora (e.g. full ACDC under `ml/data/acdc/`) stay gitignored—see `.gitignore`.
+Training weights under `application/ml/checkpoints/*.pth` are tracked with **Git LFS** (GitHub file limit). After `git clone`, run `git lfs pull` (with [Git LFS](https://git-lfs.github.com/) installed) to fetch the U-Net checkpoints. Other generated data (`application/ml/data/processed/`, etc.) can be committed when small; the full ACDC corpus under `ml/data/acdc/` remains gitignored—see `.gitignore`.
