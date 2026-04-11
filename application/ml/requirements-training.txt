@@ -1,4 +1,0 @@
-# Optional: GAN training path with MONAI DenseNet feature extractor (train_gan.py).
-# Install on top of requirements.txt when needed.
--r requirements.txt
-monai>=1.3.0

@@ -40,7 +40,54 @@ Improvement over baseline (no augmentation): **+4.4% mean Dice**
 
 ---
 
-## Setup
+## Docker
+
+All Compose files live in the **repository root** (the directory that contains `application/` and `docker-compose.yml`). Images bundle the Rails app and the FastAPI ML service; U-Net weights ship under `application/ml/checkpoints/` in git.
+
+### Local build and run
+
+```bash
+# From repo root (not inside application/)
+docker compose up --build
+```
+
+- **Web**: [http://localhost:3000](http://localhost:3000) (production mode, `RAILS_FORCE_SSL=false` for HTTP).
+- **ML API**: [http://localhost:5000](http://localhost:5000) (OpenAPI at `/docs`).
+
+The `web` service uses **named volumes** for `./application/db` and `./application/storage` so the SQLite database created at image build time is not the one you run with. On each start, **`bin/docker-entrypoint-web.sh`** runs `rails db:prepare` (migrations + DB create) before Puma starts.
+
+Optional demo data:
+
+```bash
+docker compose run --rm web bundle exec rails db:seed
+```
+
+Override secrets via a root `.env` file (see `../.env.example`). `SECRET_KEY_BASE` defaults to a development placeholder in Compose; set a real value for anything exposed beyond localhost (`cd application && bin/rails secret`).
+
+### Pull pre-built images from Docker Hub
+
+Images are tagged `DOCKERHUB_USER/cardiacseg-ml-api:latest` and `DOCKERHUB_USER/cardiacseg-rails-app:latest` (no hardcoded namespace). **Repositories must be public** on Docker Hub for anonymous `docker pull`.
+
+```bash
+export DOCKERHUB_USER=isammalik   # your Docker Hub username
+docker compose -f docker-compose.hub.yml pull
+docker compose -f docker-compose.hub.yml up
+```
+
+### Publish multi-arch images (amd64 + arm64)
+
+From the repository root, with Docker Buildx available and `docker login` completed:
+
+```bash
+export DOCKERHUB_USER=isammalik
+./bin/push-dockerhub.sh
+```
+
+The script uses `DOCKERHUB_USER` if set; otherwise it tries to infer your Docker Hub username from `~/.docker/config.json` (`auths`, `credHelpers`, `credsStore`). It builds with `--platform linux/amd64,linux/arm64`, `--push`, and `--provenance=false`. After the first push, open the printed Hub **Settings** links and set **Visibility → Public** for both repositories.
+
+---
+
+## Setup (without Docker)
 
 ### Prerequisites
 
@@ -58,6 +105,8 @@ source .venv/bin/activate
 
 # Install dependencies
 pip install -r ml/requirements.txt
+# Optional (GAN / Hugging Face helpers in train_gan.py, download_data.py):
+# pip install -r ml/requirements-extras.txt
 
 # Quick demo (no dataset needed)
 python ml/demo_inference.py
@@ -129,79 +178,63 @@ foreman start
 bin/rails server
 ```
 
-### 6. Docker (repository root)
-
-Compose files live in the **parent directory** of `application/` (the dissertation repo root). From that directory:
-
-```bash
-# Build images locally
-docker compose up --build
-
-# Or pull from Docker Hub (set your username, e.g. isammalik)
-export DOCKERHUB_USER=isammalik
-docker compose -f docker-compose.hub.yml pull && docker compose -f docker-compose.hub.yml up
-```
-
-The web service mounts a **named volume** on `./db`; **`bin/docker-entrypoint-web.sh`** runs `rails db:prepare` on each start so migrations apply to the volume-backed SQLite file. See the root [README.md](../README.md) for `SECRET_KEY_BASE`, the Hub push script (`./bin/push-dockerhub.sh`), and public-repo notes.
-
-**Optional MONAI** (GAN training helper in `train_gan.py`):
-
-```bash
-pip install -r ml/requirements-training.txt
-```
-
 ---
 
 ## Project Structure
 
 ```
 <repo-root>/
-+-- docker-compose.yml
-+-- docker-compose.hub.yml
-+-- bin/
-|   \-- push-dockerhub.sh
-+-- application/
-|   +-- Dockerfile
-|   +-- Dockerfile.ml
-|   +-- ml/                      # Python ML pipeline
-|   |   +-- config.py            # All configuration
-|   |   +-- data/
-|   |   |   +-- acdc_dataset.py
-|   |   |   +-- preprocess.py
-|   |   |   \-- augmentation.py
-|   |   +-- models/
-|   |   |   +-- vae.py
-|   |   |   +-- unet.py
-|   |   |   \-- discriminator.py
-|   |   +-- training/
-|   |   |   +-- train_vae.py
-|   |   |   +-- train_gan.py
-|   |   |   \-- train_segmentation.py
-|   |   +-- evaluation/
-|   |   |   \-- metrics.py
-|   |   +-- inference/
-|   |   |   +-- predictor.py
-|   |   |   \-- api.py
-|   |   +-- train_pipeline.py
-|   |   +-- demo_inference.py
-|   |   +-- download_data.py
-|   |   \-- Makefile
-|   +-- app/                     # Rails application
-|   |   +-- models/
-|   |   +-- controllers/
-|   |   +-- services/
-|   |   |   \-- segmentation_service.rb
-|   |   +-- jobs/
-|   |   |   \-- segmentation_job.rb
-|   |   \-- views/
-|   +-- db/
-|   |   +-- migrate/
-|   |   \-- seeds.rb
-|   +-- config/
-|   +-- start_api.sh
-|   +-- Procfile
-|   \-- README.md                # This file
-\-- README.md                    # Repo root (Docker quick start)
+|-- docker-compose.yml            # Local build (build:)
+|-- docker-compose.hub.yml       # Pull-only images (${DOCKERHUB_USER}/...)
+|-- bin/
+|   \-- push-dockerhub.sh        # buildx multi-arch push
+\-- application/
+    +-- ml/                       # Python ML pipeline
+|   +-- config.py                # All configuration
+|   +-- data/
+|   |   +-- acdc_dataset.py      # ACDC PyTorch Dataset
+|   |   +-- preprocess.py        # Preprocessing utilities
+|   |   \-- augmentation.py      # Augmentation + synthetic generation
+|   +-- models/
+|   |   +-- vae.py               # CardiacVAE (Encoder + Decoder)
+|   |   +-- unet.py              # CardiacUNet (segmentation)
+|   |   \-- discriminator.py     # PatchGAN discriminator
+|   +-- training/
+|   |   +-- train_vae.py         # VAE training script
+|   |   +-- train_gan.py         # GAN training/fine-tuning
+|   |   \-- train_segmentation.py # U-Net training (baseline + aug)
+|   +-- evaluation/
+|   |   \-- metrics.py           # Dice, IoU, evaluation functions
+|   +-- inference/
+|   |   +-- predictor.py         # CardiacSegmentationPredictor
+|   |   \-- api.py               # FastAPI application
+|   +-- train_pipeline.py        # Master training pipeline
+|   +-- demo_inference.py        # Quick demo (no dataset needed)
+|   +-- download_data.py         # Dataset setup helper
+|   \-- Dockerfile              # ML API image
+|   \-- Makefile                 # Convenience commands
+|
++-- Dockerfile                   # Rails image (entrypoint: db:prepare)
++-- app/                         # Rails application
+|   +-- models/                  # Patient, MriScan, SegmentationResult
+|   +-- controllers/             # Dashboard, Patients, Scans, Results
+|   +-- services/
+|   |   \-- segmentation_service.rb  # Python API client
+|   +-- jobs/
+|   |   \-- segmentation_job.rb  # Async segmentation job
+|   \-- views/                   # ERB templates with Tailwind CSS
+|
++-- db/
+|   +-- migrate/                 # Database migrations
+|   \-- seeds.rb                 # Demo data
+|
++-- config/
+|   +-- routes.rb                # URL routing
+|   \-- ...                      # Standard Rails config
+|
++-- start_api.sh                 # Start Python API
++-- Procfile                     # Run both services
+\-- README.md                    # This file
 ```
 
 ---

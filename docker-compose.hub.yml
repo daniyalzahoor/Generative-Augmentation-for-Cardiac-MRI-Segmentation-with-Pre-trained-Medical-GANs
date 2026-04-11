@@ -1,10 +1,9 @@
-# Pull pre-built images from Docker Hub (no local build).
-# Requires public repositories (or docker login) for your namespace.
+# Pull pre-built images from Docker Hub (no build:).
+# Requires public repositories for anonymous pull, or docker login.
 #
-#   export DOCKERHUB_USER=isammalik   # your Hub username
+#   export DOCKERHUB_USER=isammalik   # your Docker Hub username
 #   docker compose -f docker-compose.hub.yml pull
 #   docker compose -f docker-compose.hub.yml up
-
 services:
   ml-api:
     image: ${DOCKERHUB_USER:?Set DOCKERHUB_USER to your Docker Hub username}/cardiacseg-ml-api:latest
@@ -24,24 +23,20 @@ services:
     ports:
       - "3000:3000"
     environment:
-      RAILS_ENV: ${RAILS_ENV:-production}
-      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-change_me_use_a_long_random_secret_at_least_32_characters_for_prod}
+      RAILS_ENV: production
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}
+      RAILS_SERVE_STATIC_FILES: "1"
+      RAILS_LOG_TO_STDOUT: "1"
+      RAILS_FORCE_SSL: "false"
       PYTHON_API_URL: http://ml-api:5000
-      RAILS_LOG_TO_STDOUT: "true"
-      RAILS_SERVE_STATIC_FILES: "true"
+      PORT: "3000"
     volumes:
-      - cardiacseg-db:/rails/db
-      - cardiacseg-storage:/rails/storage
+      - rails-db:/rails/db
+      - rails-storage:/rails/storage
     depends_on:
       ml-api:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/up"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
 
 volumes:
-  cardiacseg-db:
-  cardiacseg-storage:
+  rails-db:
+  rails-storage:

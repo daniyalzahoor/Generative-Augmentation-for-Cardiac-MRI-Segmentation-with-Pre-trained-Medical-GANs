@@ -1,6 +1,9 @@
-# See https://git-scm.com/docs/gitattributes for more about git attribute files.
+# See https://git-scm.com/docs/gitattributes for more about Git attribute files.
+
 application/db/schema.rb linguist-generated
 application/vendor/* linguist-vendored
 application/config/credentials/*.yml.enc diff=rails_credentials
 application/config/credentials.yml.enc diff=rails_credentials
+
+# Large checkpoint weights (Git LFS if configured)
 application/ml/checkpoints/*.pth filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,4 @@
+# Optional: GAN training path that may download auxiliary weights (train_gan.py, download_data.py demo).
+-r requirements.txt
+huggingface_hub>=0.17.0
+monai>=1.3.0

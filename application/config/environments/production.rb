@@ -8,7 +8,8 @@ Rails.application.configure do
   config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"].present?
   config.assets.compile = false
   config.active_storage.service = :local
-  config.force_ssl = true
+  # Default true in production; set RAILS_FORCE_SSL=false behind HTTP reverse proxies or Docker Compose.
+  config.force_ssl = ActiveModel::Type::Boolean.new.cast(ENV.fetch("RAILS_FORCE_SSL", "true"))
   config.log_level = :info
   config.log_tags = [:request_id]
   config.action_mailer.perform_caching = false

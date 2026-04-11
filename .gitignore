@@ -1,61 +1,67 @@
 # See https://help.github.com/articles/ignoring-files for more about ignoring files.
 #
-# Paths are relative to the repository root. The Rails app lives under application/.
+# Editor/OS cruft belongs in global gitignore.
 
-# --- Secrets (never commit) ---
-.env
-.env.*
-!.env*.erb
-application/.env
-application/.env.*
+# Secrets and local env
+/.env
+/.env.*
+!/.env*.erb
+!/.env.example
 
-# --- Bundler ---
+# Bundler (local)
 application/.bundle/
 
-# --- Rails logs, tmp, storage (keep .keep files) ---
+# Rails logs and tmp (under application/)
 application/log/*
-!application/log/.keep
 application/tmp/*
+!application/log/.keep
 !application/tmp/.keep
 application/tmp/pids/*
 !application/tmp/pids/
 !application/tmp/pids/.keep
-application/storage/*
-!application/storage/.keep
 application/tmp/storage/*
 !application/tmp/storage/
 !application/tmp/storage/.keep
 
-# --- Rails credentials ---
-application/config/master.key
+# Active Storage uploads (local dev); keep .keep
+application/storage/*
+!application/storage/.keep
 
-# --- Precompiled assets (local) ---
 application/public/assets
 
-# --- Python / tooling ---
-**/__pycache__/
-**/*.py[cod]
-**/.venv/
-**/.pytest_cache/
-**/.mypy_cache/
+# Rails credentials (never commit real keys)
+application/config/master.key
 
-# --- ML: ship checkpoints / synthetic / processed in-repo when needed for clone-and-run ---
-# Only ignore large optional corpora and caches (add more explicit patterns if needed).
-**/ml/data/acdc/
-**/ml/checkpoints/hf_cache/
-**/ml/logs/
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+application/.venv/
+.venv/
+.pytest_cache/
+*.egg-info/
+.mypy_cache/
 
-# --- Database (journal only; allow committing a demo .sqlite3 if desired) ---
-**/*.sqlite3-journal
+# Optional / huge: full ACDC raw corpus (download separately; see ml/download_data.py)
+application/ml/data/acdc/
 
-# --- IDE / OS ---
+# Cache and logs (regenerable)
+application/ml/logs/
+application/ml/checkpoints/hf_cache/
+
+# Local SQLite DB files (Docker / dev); schema is in db/schema.rb
+application/db/*.sqlite3
+application/db/*.sqlite3-*
+
+# Node (if used locally)
+application/node_modules/
+
+# IDE
 .idea/
+
+# OS
 .DS_Store
 
-# --- Local dissertation exports at repo root (do not commit) ---
-/*.docx
-/*.pdf
-
-# --- Loose binaries under application/ root ---
-/application/*.pdf
-/application/*.docx
+# Do NOT ignore: application/ml/checkpoints/*.pth, processed/synthetic caches,
+# application/docs/, or any *.md — those are tracked for clone-and-run and docs.

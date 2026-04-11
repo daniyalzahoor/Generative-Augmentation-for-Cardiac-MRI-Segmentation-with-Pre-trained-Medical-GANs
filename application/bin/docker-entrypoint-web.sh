@@ -1,8 +1,11 @@
-#!/bin/sh
-# Ensures SQLite DB exists when /rails/db is an empty named volume (migrations from image
-# are not visible if the volume hid a DB baked at build time).
-set -e
-cd /rails
-mkdir -p tmp/pids log
+#!/usr/bin/env bash
+# Prepare DB on the mounted volume (migrations + create) then start Puma.
+set -euo pipefail
+
+cd "${APP_ROOT:-/rails}"
+
+export RAILS_LOG_TO_STDOUT="${RAILS_LOG_TO_STDOUT:-1}"
+
 ./bin/rails db:prepare
+
 exec "$@"

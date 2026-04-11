@@ -1,161 +1,155 @@
 #!/usr/bin/env bash
-# Build and push multi-arch CardiacSeg images to Docker Hub (linux/amd64 + linux/arm64).
+# Multi-arch buildx push for CardiacSeg images (linux/amd64 + linux/arm64).
 #
 # Usage:
-#   export DOCKERHUB_USER=isammalik   # optional if detectable from Docker config
+#   export DOCKERHUB_USER=isammalik   # or rely on auto-detect below
 #   ./bin/push-dockerhub.sh
 #
+# After first push, set each repository Visibility → Public on Docker Hub
+# so anonymous `docker pull` works.
+
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APPLICATION_DIR="${ROOT_DIR}/application"
+APP_DIR="${ROOT_DIR}/application"
 BUILDER_NAME="${BUILDX_BUILDER:-cardiacseg-buildx}"
+PROJECT_SLUG="${PROJECT_SLUG:-cardiacseg}"
 
-DOCKER_CONFIG_JSON="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+die() { echo "ERROR: $*" >&2; exit 1; }
 
-detect_dockerhub_user_from_config() {
-  [[ -f "$DOCKER_CONFIG_JSON" ]] || return 1
-  _DOCKER_JSON="$DOCKER_CONFIG_JSON" python3 <<'PY'
-import json, base64, os, subprocess, sys
+detect_dockerhub_user() {
+  if [[ -n "${DOCKERHUB_USER:-}" ]]; then
+    echo "$DOCKERHUB_USER"
+    return 0
+  fi
 
-def which(cmd: str):
-    for d in os.environ.get("PATH", "").split(os.pathsep):
-        p = os.path.join(d, cmd)
-        if os.path.isfile(p) and os.access(p, os.X_OK):
-            return p
-    return None
+  python3 <<'PY'
+import base64, json, subprocess
+from pathlib import Path
 
-def helper_user(name: str, server_url: str):
-    exe = which("docker-credential-" + name)
-    if not exe:
+cfg_path = Path.home() / ".docker/config.json"
+if not cfg_path.exists():
+    raise SystemExit("DOCKERHUB_USER is not set and ~/.docker/config.json is missing")
+
+cfg = json.loads(cfg_path.read_text())
+
+def from_auth_b64(blob):
+    if not blob:
         return None
     try:
-        out = subprocess.run(
-            [exe, "get"],
-            input=json.dumps({"ServerURL": server_url}),
-            text=True,
-            capture_output=True,
-            timeout=15,
-            check=False,
-        )
-        if out.returncode != 0 or not out.stdout.strip():
-            return None
-        data = json.loads(out.stdout)
-        u = (data.get("Username") or "").strip()
-        if u and u != "<token>":
-            return u
+        raw = base64.b64decode(blob).decode("utf-8", errors="replace")
+        user, _, _ = raw.partition(":")
+        return user or None
     except Exception:
         return None
-    return None
 
-def main():
-    path = os.environ.get("_DOCKER_JSON", "")
-    if not path:
-        sys.exit(1)
-    with open(path) as f:
-        cfg = json.load(f)
+# 1) auths entries (base64 user:password)
+for key, val in (cfg.get("auths") or {}).items():
+    if "docker.io" in key or "index.docker.io" in key:
+        u = from_auth_b64((val or {}).get("auth") or "")
+        if u and u != "":
+            print(u)
+            raise SystemExit(0)
 
-    auths = cfg.get("auths") or {}
-    for key in (
-        "https://index.docker.io/v1/",
-        "https://hub.docker.com/",
-        "https://docker.io",
-        "docker.io",
-    ):
-        entry = auths.get(key) or {}
-        auth = entry.get("auth")
-        if not auth:
-            continue
-        try:
-            raw = base64.b64decode(auth).decode("utf-8", errors="replace")
-            user = raw.split(":", 1)[0].strip()
-            if user and user not in ("<token>", ""):
-                print(user)
-                return
-        except Exception:
-            pass
-
-    helpers = cfg.get("credHelpers") or {}
-    creds_store = cfg.get("credsStore")
-    server_urls = [
-        "https://index.docker.io/v1/",
-        "https://hub.docker.com/",
-        "docker.io",
-    ]
-
-    for url in server_urls:
-        for server_key, helper in helpers.items():
-            if "docker.io" in server_key or "hub.docker" in server_key:
-                u = helper_user(helper, url)
-                if u:
-                    print(u)
-                    return
-
-    if creds_store:
-        for url in server_urls:
-            u = helper_user(creds_store, url)
+# 2) credHelpers for docker.io
+helpers = cfg.get("credHelpers") or {}
+helper = helpers.get("docker.io") or helpers.get("https://index.docker.io/v1/")
+if helper:
+    try:
+        proc = subprocess.run(
+            ["docker-credential-" + helper, "get"],
+            input="https://index.docker.io/v1/\n",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            data = json.loads(proc.stdout)
+            u = data.get("Username") or data.get("username")
             if u:
                 print(u)
-                return
+                raise SystemExit(0)
+    except FileNotFoundError:
+        pass
+    except Exception:
+        pass
 
-    sys.exit(1)
+# 3) global credsStore
+store = cfg.get("credsStore")
+if store:
+    try:
+        proc = subprocess.run(
+            ["docker-credential-" + store, "get"],
+            input="https://index.docker.io/v1/\n",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            data = json.loads(proc.stdout)
+            u = data.get("Username") or data.get("username")
+            if u:
+                print(u)
+                raise SystemExit(0)
+    except FileNotFoundError:
+        pass
+    except Exception:
+        pass
 
-if __name__ == "__main__":
-    main()
+raise SystemExit(
+    "Could not detect Docker Hub username. Run: export DOCKERHUB_USER=your_username"
+)
 PY
 }
 
-if [[ -z "${DOCKERHUB_USER:-}" ]]; then
-  if DETECTED="$(detect_dockerhub_user_from_config 2>/dev/null)"; then
-    export DOCKERHUB_USER="${DETECTED}"
-    echo "Detected DOCKERHUB_USER=${DOCKERHUB_USER} from Docker config."
-  fi
+USER_NAME="$(detect_dockerhub_user)" || die "Set DOCKERHUB_USER or log in with docker login"
+
+echo "Using Docker Hub user: ${USER_NAME}"
+
+if ! docker buildx version >/dev/null 2>&1; then
+  die "docker buildx is required"
 fi
 
-if [[ -z "${DOCKERHUB_USER:-}" ]]; then
-  echo "ERROR: Set DOCKERHUB_USER to your Docker Hub username, e.g.:" >&2
-  echo "  export DOCKERHUB_USER=isammalik" >&2
-  exit 1
-fi
-
-ML_IMAGE="${DOCKERHUB_USER}/cardiacseg-ml-api:latest"
-WEB_IMAGE="${DOCKERHUB_USER}/cardiacseg-rails-app:latest"
-
-echo "==> Ensuring buildx builder: ${BUILDER_NAME}"
-if ! docker buildx inspect "${BUILDER_NAME}" >/dev/null 2>&1; then
-  docker buildx create --name "${BUILDER_NAME}" --driver docker-container --use
+if ! docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
+  echo "Creating buildx builder: $BUILDER_NAME"
+  docker buildx create --name "$BUILDER_NAME" --driver docker-container --use
 else
-  docker buildx use "${BUILDER_NAME}"
+  docker buildx use "$BUILDER_NAME"
 fi
+
 docker buildx inspect --bootstrap >/dev/null
 
-echo "==> Building & pushing ${ML_IMAGE}"
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  --push \
-  --provenance=false \
-  -t "${ML_IMAGE}" \
-  -f "${APPLICATION_DIR}/Dockerfile.ml" \
-  "${APPLICATION_DIR}"
-
-echo "==> Building & pushing ${WEB_IMAGE}"
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  --push \
-  --provenance=false \
-  -t "${WEB_IMAGE}" \
-  -f "${APPLICATION_DIR}/Dockerfile" \
-  "${APPLICATION_DIR}"
+TAG_ML="${USER_NAME}/${PROJECT_SLUG}-ml-api:latest"
+TAG_WEB="${USER_NAME}/${PROJECT_SLUG}-rails-app:latest"
 
 echo ""
-echo "Pushed:"
-echo "  ${ML_IMAGE}"
-echo "  ${WEB_IMAGE}"
+echo "Building & pushing: $TAG_ML"
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --file "${APP_DIR}/ml/Dockerfile" \
+  --tag "$TAG_ML" \
+  --push \
+  --provenance=false \
+  "${APP_DIR}"
+
 echo ""
-echo "Docker Hub — set Visibility to Public (so anonymous docker pull works):"
-echo "  https://hub.docker.com/repository/docker/${DOCKERHUB_USER}/cardiacseg-ml-api/settings"
-echo "  https://hub.docker.com/repository/docker/${DOCKERHUB_USER}/cardiacseg-rails-app/settings"
+echo "Building & pushing: $TAG_WEB"
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --file "${APP_DIR}/Dockerfile" \
+  --tag "$TAG_WEB" \
+  --push \
+  --provenance=false \
+  "${APP_DIR}"
+
 echo ""
-echo "Pull and run:"
-echo "  export DOCKERHUB_USER=${DOCKERHUB_USER}"
-echo "  docker compose -f docker-compose.hub.yml pull && docker compose -f docker-compose.hub.yml up"
+echo "Done. Images pushed:"
+echo "  - $TAG_ML"
+echo "  - $TAG_WEB"
+echo ""
+echo "Docker Hub — set Visibility to Public (for anonymous pull):"
+echo "  https://hub.docker.com/repository/docker/${USER_NAME}/${PROJECT_SLUG}-ml-api/settings"
+echo "  https://hub.docker.com/repository/docker/${USER_NAME}/${PROJECT_SLUG}-rails-app/settings"
+echo ""
+echo "General repositories page:"
+echo "  https://hub.docker.com/repositories"
