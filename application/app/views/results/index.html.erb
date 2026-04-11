@@ -1,0 +1,78 @@
+<% content_for :page_title do %>Results<% end %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Segmentation Results</h1>
+      <p class="text-sm text-slate-400"><%= @results.count %> completed analyses</p>
+    </div>
+  </div>
+
+  <!-- Aggregate stats -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <% [["Avg Dice LV", @average_dice_lv, "text-red-400"], ["Avg Dice RV", @average_dice_rv, "text-blue-400"], ["Avg Dice Myo", @average_dice_myo, "text-green-400"], ["Mean Dice", @average_dice, "text-cardiac-400"]].each do |label, val, color| %>
+      <div class="stat-card text-center">
+        <div class="text-xs text-slate-400 mb-1"><%= label %></div>
+        <div class="text-2xl font-bold <%= color %>"><%= val ? "#{(val * 100).round(1)}%" : "—" %></div>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Sort controls -->
+  <div class="flex items-center gap-2 text-xs text-slate-400">
+    <span>Sort by:</span>
+    <% [["created_at","Date"], ["mean_dice","Mean Dice"], ["dice_lv","LV"], ["dice_rv","RV"], ["dice_myo","Myo"]].each do |col, label| %>
+      <%= link_to label, results_path(sort: col, dir: params[:dir] == "asc" ? "desc" : "asc"),
+          class: "px-2.5 py-1 rounded #{params[:sort] == col ? 'bg-cardiac-700 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}" %>
+    <% end %>
+  </div>
+
+  <div class="card overflow-hidden">
+    <table class="w-full">
+      <thead>
+        <tr class="border-b border-slate-700">
+          <th class="table-header text-left">Patient</th>
+          <th class="table-header text-left">Scan</th>
+          <th class="table-header text-right">Dice LV</th>
+          <th class="table-header text-right">Dice RV</th>
+          <th class="table-header text-right">Dice Myo</th>
+          <th class="table-header text-right">Mean Dice</th>
+          <th class="table-header text-right">Mean IoU</th>
+          <th class="table-header text-right">Time</th>
+          <th class="table-header text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-700">
+        <% if @results.any? %>
+          <% @results.each do |result| %>
+            <tr class="hover:bg-slate-700/30 transition-colors">
+              <td class="table-cell font-medium">
+                <%= link_to result.mri_scan.patient&.name || "—", result.mri_scan.patient || "#",
+                    class: "text-cardiac-400 hover:underline" %>
+              </td>
+              <td class="table-cell text-slate-400 text-xs">
+                <span class="font-mono bg-slate-700 px-1.5 py-0.5 rounded"><%= result.mri_scan.scan_type %></span>
+                <span class="ml-1"><%= result.mri_scan.scan_date&.strftime("%d %b %Y") %></span>
+              </td>
+              <td class="table-cell text-right font-mono text-red-400"><%= result.dice_lv ? "#{(result.dice_lv*100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right font-mono text-blue-400"><%= result.dice_rv ? "#{(result.dice_rv*100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right font-mono text-green-400"><%= result.dice_myo ? "#{(result.dice_myo*100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right font-mono font-bold text-white"><%= result.mean_dice ? "#{(result.mean_dice*100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right font-mono text-slate-400"><%= result.mean_iou ? "#{(result.mean_iou*100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right text-slate-400 text-xs"><%= result.processing_time ? "#{(result.processing_time*1000).round}ms" : "—" %></td>
+              <td class="table-cell text-right">
+                <%= link_to "View", result, class: "text-xs text-cardiac-400 hover:text-cardiac-300" %>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <tr>
+            <td colspan="9" class="text-center py-12 text-slate-500 text-sm">
+              No results yet. <%= link_to "Upload and segment a scan →", new_scan_path, class: "text-cardiac-400 hover:underline" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

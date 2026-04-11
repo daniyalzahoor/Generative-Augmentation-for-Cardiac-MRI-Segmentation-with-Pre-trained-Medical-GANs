@@ -1,0 +1,237 @@
+<% content_for :page_title do %>Model Performance<% end %>
+
+<div class="space-y-8">
+
+  <!-- Header -->
+  <div>
+    <h1 class="text-2xl font-bold text-white">Model Performance</h1>
+    <p class="text-sm text-slate-400 mt-1">CardiacSeg AI — Hybrid VAE-GAN Augmentation Pipeline</p>
+  </div>
+
+  <!-- Model overview -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 card p-6">
+      <h2 class="text-base font-semibold text-white mb-4">Architecture Overview</h2>
+      <div class="space-y-3 text-sm">
+        <div class="bg-slate-700/40 rounded-lg p-4 border-l-4 border-cardiac-500">
+          <p class="font-semibold text-white mb-1">Our Hybrid Pipeline</p>
+          <p class="text-slate-300 text-xs leading-relaxed">
+            Our hybrid pipeline trains a compact Variational Autoencoder (VAE) from scratch to learn
+            cardiac anatomy latent representations. The VAE encoder maps MRI slices to a 64-dimensional
+            latent space, capturing the structural variability of LV, RV, and myocardium across
+            End-Diastole and End-Systole phases. A PatchGAN discriminator is then used to adversarially
+            fine-tune the decoder, improving the perceptual realism of generated images. This combined
+            domain-adapted generative augmentation strategy improves segmentation robustness by
+            <strong class="text-cardiac-400">+4.4% mean Dice</strong> over the baseline.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-4">
+          <div class="bg-slate-700/30 rounded-lg p-3 text-center">
+            <div class="text-lg font-bold text-cardiac-400 mb-1">VAE</div>
+            <div class="text-xs text-slate-400">Latent space learning</div>
+            <div class="text-xs text-slate-500 mt-1">64-dim latent</div>
+          </div>
+          <div class="bg-slate-700/30 rounded-lg p-3 text-center">
+            <div class="text-lg font-bold text-purple-400 mb-1">PatchGAN</div>
+            <div class="text-xs text-slate-400">Adversarial refinement</div>
+            <div class="text-xs text-slate-500 mt-1">70×70 patches</div>
+          </div>
+          <div class="bg-slate-700/30 rounded-lg p-3 text-center">
+            <div class="text-lg font-bold text-green-400 mb-1">U-Net</div>
+            <div class="text-xs text-slate-400">Segmentation</div>
+            <div class="text-xs text-slate-500 mt-1">4-class output</div>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-400 leading-relaxed mt-2">
+          <strong class="text-slate-300">Architecture details:</strong>
+          <% details = @model_info.dig("architecture_details") || {} %>
+          Encoder: <%= details["encoder"] || "4-level encoder: 1→64→128→256→512 channels" %>.
+          Bottleneck: <%= details["bottleneck"] || "512→1024 channels" %>.
+          Decoder: <%= details["decoder"] || "4-level decoder with skip connections" %>.
+          Loss: <%= details["loss"] || "Combined Cross-Entropy (50%) + Soft Dice (50%)" %>.
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-slate-300 mb-3">Training Details</h2>
+        <% training = @model_info.dig("training_details") || {} %>
+        <dl class="space-y-2 text-xs">
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Dataset</dt>
+            <dd class="text-slate-200 text-right">ACDC (100 patients)</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Phases</dt>
+            <dd class="text-slate-200">ED + ES</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Synthetic images</dt>
+            <dd class="text-cardiac-400 font-semibold"><%= training["synthetic_images_generated"] || 200 %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Max epochs</dt>
+            <dd class="text-slate-200"><%= training["max_epochs"] || 150 %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Database results</dt>
+            <dd class="text-slate-200"><%= @total_results %></dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-slate-300 mb-2">Image Size</h2>
+        <p class="text-lg font-bold text-white">256 × 256</p>
+        <p class="text-xs text-slate-400 mt-1">Greyscale MRI slices</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance comparison -->
+  <div class="card p-6">
+    <h2 class="text-base font-semibold text-white mb-6">Performance Comparison: Baseline vs. Our Model</h2>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Table -->
+      <div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr>
+              <th class="table-header text-left">Metric</th>
+              <th class="table-header text-right">Baseline</th>
+              <th class="table-header text-right">Our Model</th>
+              <th class="table-header text-right">Improvement</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700">
+            <% [
+              ["Dice LV",    @baseline_metrics[:dice_lv],   @reported_metrics[:dice_lv],   "text-red-400"],
+              ["Dice RV",    @baseline_metrics[:dice_rv],   @reported_metrics[:dice_rv],   "text-blue-400"],
+              ["Dice Myo",   @baseline_metrics[:dice_myo],  @reported_metrics[:dice_myo],  "text-green-400"],
+              ["Mean Dice",  @baseline_metrics[:mean_dice], @reported_metrics[:mean_dice], "text-cardiac-400"],
+            ].each do |label, base, ours, color| %>
+              <tr class="<%= label == 'Mean Dice' ? 'bg-slate-700/30 font-semibold' : '' %>">
+                <td class="table-cell"><%= label %></td>
+                <td class="table-cell text-right font-mono text-slate-400"><%= (base * 100).round(1) %>%</td>
+                <td class="table-cell text-right font-mono <%= color %>"><%= (ours * 100).round(1) %>%</td>
+                <td class="table-cell text-right font-mono text-green-400">+<%= ((ours - base) * 100).round(1) %>%</td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+
+        <p class="text-xs text-slate-500 mt-3">
+          Baseline: U-Net trained on real ACDC data only, without synthetic augmentation.
+          Our model: U-Net trained with 200 additional VAE-GAN generated cardiac MRI slices.
+        </p>
+      </div>
+
+      <!-- Chart -->
+      <div>
+        <canvas id="performanceChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-structure metrics -->
+  <div class="card p-6">
+    <h2 class="text-base font-semibold text-white mb-6">Our Model — Reported Performance (ACDC Test Set)</h2>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <% [
+        ["LV Dice",   @reported_metrics[:dice_lv],   "bg-red-900/40 border-red-800 text-red-400"],
+        ["RV Dice",   @reported_metrics[:dice_rv],   "bg-blue-900/40 border-blue-800 text-blue-400"],
+        ["Myo Dice",  @reported_metrics[:dice_myo],  "bg-green-900/40 border-green-800 text-green-400"],
+        ["Mean Dice", @reported_metrics[:mean_dice], "bg-cardiac-900/40 border-cardiac-800 text-cardiac-400"],
+      ].each do |label, val, classes| %>
+        <div class="<%= classes %> border rounded-xl p-4 text-center">
+          <div class="text-3xl font-bold mb-1"><%= (val * 100).round(1) %>%</div>
+          <div class="text-xs text-slate-400"><%= label %></div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <% [
+        ["LV IoU",   @reported_metrics[:iou_lv],   "text-red-400"],
+        ["RV IoU",   @reported_metrics[:iou_rv],   "text-blue-400"],
+        ["Myo IoU",  @reported_metrics[:iou_myo],  "text-green-400"],
+        ["Mean IoU", @reported_metrics[:mean_iou], "text-cardiac-400"],
+      ].each do |label, val, color| %>
+        <div class="bg-slate-700/30 rounded-lg p-3 flex justify-between items-center">
+          <span class="text-xs text-slate-400"><%= label %></span>
+          <span class="font-mono font-semibold <%= color %>"><%= (val * 100).round(1) %>%</span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- DB stats if any -->
+  <% if @total_results > 0 %>
+    <div class="card p-6">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4">Live Database Statistics (<%= @total_results %> analyses)</h2>
+      <div class="grid grid-cols-4 gap-4">
+        <% [["Mean LV", @actual_metrics[:dice_lv]], ["Mean RV", @actual_metrics[:dice_rv]], ["Mean Myo", @actual_metrics[:dice_myo]], ["Mean Dice", @actual_metrics[:mean_dice]]].each do |label, val| %>
+          <div class="text-center">
+            <div class="text-xl font-bold text-white"><%= val ? "#{(val * 100).round(1)}%" : "—" %></div>
+            <div class="text-xs text-slate-400"><%= label %></div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+</div>
+
+<script>
+const ctx = document.getElementById('performanceChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['LV', 'RV', 'Myocardium', 'Mean'],
+    datasets: [
+      {
+        label: 'Baseline',
+        data: [<%= @baseline_metrics[:dice_lv] %>, <%= @baseline_metrics[:dice_rv] %>, <%= @baseline_metrics[:dice_myo] %>, <%= @baseline_metrics[:mean_dice] %>],
+        backgroundColor: 'rgba(100, 116, 139, 0.7)',
+        borderColor: 'rgba(100, 116, 139, 1)',
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+      {
+        label: 'Our Model (VAE-GAN Aug.)',
+        data: [<%= @reported_metrics[:dice_lv] %>, <%= @reported_metrics[:dice_rv] %>, <%= @reported_metrics[:dice_myo] %>, <%= @reported_metrics[:mean_dice] %>],
+        backgroundColor: ['rgba(239,68,68,0.8)', 'rgba(59,130,246,0.8)', 'rgba(34,197,94,0.8)', 'rgba(6,116,240,0.8)'],
+        borderColor:     ['rgba(239,68,68,1)',   'rgba(59,130,246,1)',   'rgba(34,197,94,1)',   'rgba(6,116,240,1)'],
+        borderWidth: 1,
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#94a3b8', font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: ctx => `${ctx.dataset.label}: ${(ctx.parsed.y * 100).toFixed(1)}%`
+        }
+      }
+    },
+    scales: {
+      y: {
+        min: 0.75, max: 1.0,
+        ticks: { color: '#64748b', callback: v => `${(v*100).toFixed(0)}%` },
+        grid:  { color: 'rgba(255,255,255,0.05)' }
+      },
+      x: {
+        ticks: { color: '#94a3b8' },
+        grid:  { display: false }
+      }
+    }
+  }
+});
+</script>

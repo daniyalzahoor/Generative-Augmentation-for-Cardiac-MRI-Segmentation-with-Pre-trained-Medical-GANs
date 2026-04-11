@@ -1,0 +1,251 @@
+<% content_for :page_title do %><%= @scan.display_name %><% end %>
+
+<div class="space-y-6" data-controller="segmentation" data-segmentation-scan-id-value="<%= @scan.id %>">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <%= link_to "← Scans", scans_path, class: "text-sm text-slate-400 hover:text-white mb-2 block" %>
+      <h1 class="text-2xl font-bold text-white"><%= @scan.display_name %></h1>
+      <p class="text-sm text-slate-400">
+        Patient: <%= link_to @scan.patient&.name, @scan.patient || "#", class: "text-cardiac-400 hover:underline" %>
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="badge-<%= @scan.status %> text-sm"><%= @scan.status.capitalize %></span>
+
+      <% unless @scan.completed? %>
+        <%= button_to "Run Segmentation", segment_scan_path(@scan), method: :post,
+            class: "btn-primary", data: { segmentation_target: "button", action: "segmentation#submit" } %>
+      <% end %>
+
+      <%= link_to "Delete", @scan, data: { turbo_method: :delete, turbo_confirm: "Delete this scan?" }, class: "btn-danger" %>
+    </div>
+  </div>
+
+  <!-- Processing indicator -->
+  <% if @scan.processing? %>
+    <div class="bg-yellow-900/30 border border-yellow-700 rounded-xl p-4" data-segmentation-target="progress">
+      <%= render "shared/loading", message: "Segmenting cardiac structures... this may take 10–30 seconds." %>
+    </div>
+  <% end %>
+
+  <!-- Main content -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Left: images -->
+    <div class="space-y-4">
+      <!-- Original image -->
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-slate-300 mb-3">Original MRI</h2>
+        <% if @scan.image.attached? %>
+          <div class="bg-black rounded-lg overflow-hidden aspect-square flex items-center justify-center">
+            <%= image_tag url_for(@scan.image), class: "max-w-full max-h-full object-contain", alt: "MRI scan" %>
+          </div>
+          <p class="text-xs text-slate-500 mt-2"><%= @scan.original_filename %></p>
+        <% else %>
+          <div class="bg-slate-700 rounded-lg aspect-square flex items-center justify-center">
+            <div class="text-center text-slate-500">
+              <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <p class="text-sm">No image uploaded</p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Segmentation overlay -->
+      <% if @scan.completed? && @result %>
+        <div class="card p-5">
+          <h2 class="text-sm font-semibold text-slate-300 mb-3">Segmentation Overlay</h2>
+          <% if @result.overlay_image.present? %>
+            <div class="bg-black rounded-lg overflow-hidden aspect-square flex items-center justify-center">
+              <img src="data:image/png;base64,<%= @result.overlay_image %>"
+                   alt="Segmentation overlay"
+                   class="max-w-full max-h-full object-contain" />
+            </div>
+          <% else %>
+            <div class="bg-slate-700 rounded-lg aspect-square flex items-center justify-center text-slate-500 text-sm">
+              Overlay not available
+            </div>
+          <% end %>
+
+          <!-- Colour legend -->
+          <div class="flex items-center gap-4 mt-3 text-xs">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-red-500"></span>
+              <span class="text-slate-400">LV (Left Ventricle)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+              <span class="text-slate-400">RV (Right Ventricle)</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-green-500"></span>
+              <span class="text-slate-400">Myocardium</span>
+            </span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Right: metrics + info -->
+    <div class="space-y-4">
+
+      <!-- Scan info -->
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-slate-300 mb-4">Scan Information</h2>
+        <dl class="space-y-3 text-sm">
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Scan Date</dt>
+            <dd class="text-slate-200"><%= @scan.scan_date&.strftime("%d %B %Y") || "—" %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Phase</dt>
+            <dd><span class="font-mono text-xs bg-slate-700 px-2 py-0.5 rounded"><%= @scan.scan_type || "—" %></span></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">File</dt>
+            <dd class="text-slate-200 text-xs truncate max-w-32"><%= @scan.original_filename || "—" %></dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-400">Status</dt>
+            <dd><span class="badge-<%= @scan.status %>"><%= @scan.status.capitalize %></span></dd>
+          </div>
+          <% if @result&.processing_time %>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Processing Time</dt>
+              <dd class="text-slate-200"><%= (@result.processing_time * 1000).round(0) %> ms</dd>
+            </div>
+          <% end %>
+          <% if @result&.model_version %>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Model</dt>
+              <dd class="text-cardiac-400 text-xs"><%= @result.model_version %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+
+      <!-- Metrics -->
+      <% if @scan.completed? && @result %>
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-slate-300">Segmentation Metrics</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-<%= @result.quality_color %>-900 text-<%= @result.quality_color %>-300 font-medium capitalize">
+              <%= @result.quality_label %>
+            </span>
+          </div>
+
+          <!-- Mean Dice highlight -->
+          <div class="bg-cardiac-900/30 border border-cardiac-800/50 rounded-lg p-4 mb-4 text-center">
+            <div class="text-3xl font-bold text-cardiac-400">
+              <%= @result.mean_dice ? "#{(@result.mean_dice * 100).round(1)}%" : "—" %>
+            </div>
+            <div class="text-xs text-slate-400 mt-1">Mean Dice Score</div>
+          </div>
+
+          <table class="w-full text-sm">
+            <thead>
+              <tr>
+                <th class="table-header text-left">Structure</th>
+                <th class="table-header text-right">Dice</th>
+                <th class="table-header text-right">IoU</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-700">
+              <tr>
+                <td class="table-cell">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                    Left Ventricle (LV)
+                  </span>
+                </td>
+                <td class="table-cell text-right font-mono text-red-400">
+                  <%= @result.dice_lv ? "#{(@result.dice_lv * 100).round(1)}%" : "—" %>
+                </td>
+                <td class="table-cell text-right font-mono text-slate-400">
+                  <%= @result.iou_lv ? "#{(@result.iou_lv * 100).round(1)}%" : "—" %>
+                </td>
+              </tr>
+              <tr>
+                <td class="table-cell">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    Right Ventricle (RV)
+                  </span>
+                </td>
+                <td class="table-cell text-right font-mono text-blue-400">
+                  <%= @result.dice_rv ? "#{(@result.dice_rv * 100).round(1)}%" : "—" %>
+                </td>
+                <td class="table-cell text-right font-mono text-slate-400">
+                  <%= @result.iou_rv ? "#{(@result.iou_rv * 100).round(1)}%" : "—" %>
+                </td>
+              </tr>
+              <tr>
+                <td class="table-cell">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+                    Myocardium
+                  </span>
+                </td>
+                <td class="table-cell text-right font-mono text-green-400">
+                  <%= @result.dice_myo ? "#{(@result.dice_myo * 100).round(1)}%" : "—" %>
+                </td>
+                <td class="table-cell text-right font-mono text-slate-400">
+                  <%= @result.iou_myo ? "#{(@result.iou_myo * 100).round(1)}%" : "—" %>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Download -->
+          <div class="mt-4">
+            <%= link_to results_path, class: "btn-secondary w-full justify-center" do %>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              View All Results
+            <% end %>
+          </div>
+        </div>
+      <% elsif @scan.pending? %>
+        <div class="card p-6 text-center">
+          <svg class="w-10 h-10 text-slate-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="text-sm text-slate-400 mb-4">This scan has not been segmented yet.</p>
+          <%= button_to "Run Segmentation Now", segment_scan_path(@scan), method: :post, class: "btn-primary" %>
+        </div>
+      <% elsif @scan.failed? %>
+        <div class="bg-red-900/30 border border-red-700 rounded-xl p-5 text-center">
+          <p class="text-red-400 text-sm mb-3">Segmentation failed. Check the API status and try again.</p>
+          <%= button_to "Retry Segmentation", segment_scan_path(@scan), method: :post, class: "btn-primary" %>
+        </div>
+      <% end %>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Auto-poll if processing
+  <% if @scan.processing? %>
+  (function poll() {
+    setTimeout(() => {
+      fetch('/api/scans/<%= @scan.id %>/status')
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'completed' || data.status === 'failed') {
+            window.location.reload();
+          } else {
+            poll();
+          }
+        })
+        .catch(() => poll());
+    }, 3000);
+  })();
+  <% end %>
+</script>

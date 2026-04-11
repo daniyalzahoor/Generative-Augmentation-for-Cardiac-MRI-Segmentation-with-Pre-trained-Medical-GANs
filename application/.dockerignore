@@ -1,0 +1,49 @@
+# Git / editor
+.git
+.gitignore
+.idea
+**/.DS_Store
+
+# Env & secrets
+.env
+.env.*
+!.env*.erb
+
+# Bundler local
+.bundle
+
+# Logs & tmp (recreated in container)
+log/*
+tmp/*
+!log/.keep
+!tmp/.keep
+tmp/pids/*
+!tmp/pids/.keep
+
+# Local SQLite — fresh DB on named volume via entrypoint db:prepare
+db/*.sqlite3
+db/*.sqlite3-*
+
+# Active Storage uploads (use a named volume at runtime if needed)
+storage/*
+!storage/.keep
+
+# Python noise (ML context)
+**/__pycache__
+**/*.py[cod]
+**/.venv
+.pytest_cache
+.mypy_cache
+
+# Optional huge raw dataset — not needed for API image; mount at runtime for training
+ml/data/acdc
+
+# HF cache can be huge
+ml/checkpoints/hf_cache
+
+# Node (if ever added at repo root of app)
+node_modules
+
+# Docs / CI not needed in image
+coverage
+spec/examples.txt

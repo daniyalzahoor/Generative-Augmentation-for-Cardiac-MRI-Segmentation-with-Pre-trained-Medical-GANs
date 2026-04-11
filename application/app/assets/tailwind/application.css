@@ -1,0 +1,6 @@
+/* Tailwind CSS v4 entrypoint (required by tailwindcss-rails during assets:precompile).
+ * The layout also loads Tailwind from the CDN for utilities; this file keeps the asset pipeline happy. */
+@import "tailwindcss";
+
+/* App-specific global styles (non-utility overrides) */
+@import "../stylesheets/application.css";

@@ -1,0 +1,225 @@
+<% content_for :page_title do %>Dashboard<% end %>
+
+<div class="space-y-6">
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Dashboard</h1>
+      <p class="text-sm text-slate-400 mt-0.5">Cardiac MRI Segmentation Overview</p>
+    </div>
+    <div class="text-right">
+      <div class="text-xs text-slate-400">Active Model</div>
+      <div class="text-sm font-semibold text-cardiac-400"><%= @model_version %></div>
+    </div>
+  </div>
+
+  <!-- Stats cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+    <div class="stat-card">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-xs text-slate-400 font-medium uppercase tracking-wide">Total Patients</div>
+        <div class="w-8 h-8 bg-blue-900/50 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="text-3xl font-bold text-white"><%= @total_patients %></div>
+      <div class="text-xs text-slate-400 mt-1">Registered patients</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-xs text-slate-400 font-medium uppercase tracking-wide">Total Scans</div>
+        <div class="w-8 h-8 bg-purple-900/50 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+        </div>
+      </div>
+      <div class="text-3xl font-bold text-white"><%= @total_scans %></div>
+      <div class="text-xs text-slate-400 mt-1">
+        <span class="text-green-400"><%= @completed_scans %> completed</span> &bull;
+        <span class="text-yellow-400"><%= @pending_scans %> pending</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-xs text-slate-400 font-medium uppercase tracking-wide">Analyses Done</div>
+        <div class="w-8 h-8 bg-green-900/50 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="text-3xl font-bold text-white"><%= @completed_scans %></div>
+      <div class="text-xs text-slate-400 mt-1">Segmentations completed</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-xs text-slate-400 font-medium uppercase tracking-wide">Avg Dice Score</div>
+        <div class="w-8 h-8 bg-cardiac-900/50 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-cardiac-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="text-3xl font-bold text-white">
+        <%= @average_dice ? "#{(@average_dice * 100).round(1)}%" : "—" %>
+      </div>
+      <div class="text-xs text-slate-400 mt-1">Mean Dice coefficient</div>
+    </div>
+  </div>
+
+  <!-- Main content row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Recent scans table -->
+    <div class="lg:col-span-2 card">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700">
+        <h2 class="text-sm font-semibold text-white">Recent MRI Scans</h2>
+        <%= link_to "View all", scans_path, class: "text-xs text-cardiac-400 hover:text-cardiac-300" %>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="table-header text-left">Patient</th>
+              <th class="table-header text-left">Scan Type</th>
+              <th class="table-header text-left">Date</th>
+              <th class="table-header text-left">Status</th>
+              <th class="table-header text-left">Dice</th>
+              <th class="table-header text-left"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700">
+            <% if @recent_scans.any? %>
+              <% @recent_scans.each do |scan| %>
+                <tr class="hover:bg-slate-700/30 transition-colors">
+                  <td class="table-cell font-medium">
+                    <%= link_to scan.patient&.name || "—", scan.patient || "#", class: "text-cardiac-400 hover:text-cardiac-300" %>
+                  </td>
+                  <td class="table-cell">
+                    <span class="px-2 py-0.5 bg-slate-700 rounded text-xs font-mono"><%= scan.scan_type || "—" %></span>
+                  </td>
+                  <td class="table-cell text-slate-400">
+                    <%= scan.scan_date&.strftime("%d %b %Y") || "—" %>
+                  </td>
+                  <td class="table-cell">
+                    <span class="badge-<%= scan.status %>"><%= scan.status.capitalize %></span>
+                  </td>
+                  <td class="table-cell">
+                    <% if scan.segmentation_result&.mean_dice %>
+                      <span class="font-mono text-green-400"><%= (scan.segmentation_result.mean_dice * 100).round(1) %>%</span>
+                    <% else %>
+                      <span class="text-slate-500">—</span>
+                    <% end %>
+                  </td>
+                  <td class="table-cell">
+                    <%= link_to "View", scan, class: "text-xs text-slate-400 hover:text-white" %>
+                  </td>
+                </tr>
+              <% end %>
+            <% else %>
+              <tr>
+                <td colspan="6" class="text-center py-8 text-slate-500 text-sm">
+                  No scans yet. <%= link_to "Upload your first scan →", new_scan_path, class: "text-cardiac-400 hover:underline" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="space-y-4">
+
+      <!-- Model performance card -->
+      <div class="card p-5">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-2 h-2 bg-cardiac-400 rounded-full"></div>
+          <h3 class="text-sm font-semibold text-white">Model Performance</h3>
+        </div>
+        <p class="text-xs text-slate-400 mb-3">Hybrid VAE-GAN Augmentation Model v1.0</p>
+
+        <div class="space-y-2">
+          <% [["LV Dice", 0.913, "bg-red-500"], ["RV Dice", 0.878, "bg-blue-500"], ["Myo Dice", 0.858, "bg-green-500"]].each do |label, val, color| %>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400"><%= label %></span>
+                <span class="text-white font-medium"><%= (val * 100).round(1) %>%</span>
+              </div>
+              <div class="w-full bg-slate-700 rounded-full h-1.5">
+                <div class="<%= color %> h-1.5 rounded-full" style="width: <%= (val * 100).round %>%"></div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-700">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Mean Dice</span>
+            <span class="text-cardiac-400 font-bold text-sm">88.3%</span>
+          </div>
+        </div>
+
+        <%= link_to "View full details", model_performance_path, class: "mt-3 block text-xs text-center text-cardiac-400 hover:text-cardiac-300" %>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="card p-5">
+        <h3 class="text-sm font-semibold text-white mb-3">Quick Actions</h3>
+        <div class="space-y-2">
+          <%= link_to new_scan_path, class: "btn-primary w-full justify-center" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            Upload New Scan
+          <% end %>
+          <%= link_to new_patient_path, class: "btn-secondary w-full justify-center" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+            </svg>
+            Add Patient
+          <% end %>
+          <%= link_to results_path, class: "btn-secondary w-full justify-center" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            View Results
+          <% end %>
+        </div>
+      </div>
+
+      <!-- System status -->
+      <div class="card p-5">
+        <h3 class="text-sm font-semibold text-white mb-3">System Status</h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Rails Application</span>
+            <span class="flex items-center gap-1.5 text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>Online</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Python API</span>
+            <% if @api_online %>
+              <span class="flex items-center gap-1.5 text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>Online</span>
+            <% else %>
+              <span class="flex items-center gap-1.5 text-red-400"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Offline</span>
+            <% end %>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-400">Model</span>
+            <span class="text-cardiac-400">CardiacSeg v1.0</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

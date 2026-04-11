@@ -1,0 +1,9 @@
+{
+  "vae_training_complete": true,
+  "vae_poor_quality": false,
+  "unet_training_complete": true,
+  "baseline_mean_dice": 0.9999,
+  "augmented_mean_dice": 0.9999,
+  "improvement_mean_dice": 0.0,
+  "best_model": "augmented"
+}

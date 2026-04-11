@@ -1,0 +1,48 @@
+# Local development: build images from ./application
+# Usage: docker compose up --build
+# Web uses a named volume for ./db so the DB survives container recreation; entrypoint runs db:prepare.
+
+services:
+  ml-api:
+    build:
+      context: ./application
+      dockerfile: Dockerfile.ml
+    ports:
+      - "5000:5000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  web:
+    build:
+      context: ./application
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      RAILS_ENV: ${RAILS_ENV:-production}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-change_me_use_a_long_random_secret_at_least_32_characters_for_prod}
+      PYTHON_API_URL: http://ml-api:5000
+      RAILS_LOG_TO_STDOUT: "true"
+      RAILS_SERVE_STATIC_FILES: "true"
+    volumes:
+      - cardiacseg-db:/rails/db
+      - cardiacseg-storage:/rails/storage
+    depends_on:
+      ml-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  cardiacseg-db:
+  cardiacseg-storage:

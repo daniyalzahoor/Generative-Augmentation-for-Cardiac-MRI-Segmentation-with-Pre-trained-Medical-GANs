@@ -1,0 +1,93 @@
+<% content_for :page_title do %>Patient: <%= @patient.name %><% end %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <%= link_to "← Patients", patients_path, class: "text-sm text-slate-400 hover:text-white mb-2 block" %>
+      <h1 class="text-2xl font-bold text-white"><%= @patient.name %></h1>
+      <p class="text-sm text-slate-400">Patient ID: <span class="font-mono text-slate-300"><%= @patient.patient_id %></span></p>
+    </div>
+    <div class="flex items-center gap-2">
+      <%= link_to new_patient_scan_path(@patient), class: "btn-primary" do %>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        New Scan
+      <% end %>
+      <%= link_to edit_patient_path(@patient), class: "btn-secondary" do %>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        Edit
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Patient info card -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="card p-5 col-span-1">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4">Patient Information</h2>
+      <dl class="space-y-3 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Name</dt>
+          <dd class="text-white font-medium"><%= @patient.name %></dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Patient ID</dt>
+          <dd class="font-mono text-slate-200"><%= @patient.patient_id %></dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Age</dt>
+          <dd class="text-slate-200"><%= @patient.age || "—" %></dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-slate-400">Gender</dt>
+          <dd class="text-slate-200"><%= @patient.gender || "—" %></dd>
+        </div>
+        <% if @patient.notes.present? %>
+          <div>
+            <dt class="text-slate-400 mb-1">Notes</dt>
+            <dd class="text-slate-300 text-xs leading-relaxed"><%= @patient.notes %></dd>
+          </div>
+        <% end %>
+      </dl>
+    </div>
+
+    <div class="card p-5 col-span-2">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4">Scan History</h2>
+      <% if @scans.any? %>
+        <table class="w-full text-sm">
+          <thead>
+            <tr>
+              <th class="table-header text-left">Date</th>
+              <th class="table-header text-left">Type</th>
+              <th class="table-header text-left">Status</th>
+              <th class="table-header text-left">Mean Dice</th>
+              <th class="table-header text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700">
+            <% @scans.each do |scan| %>
+              <tr class="hover:bg-slate-700/30">
+                <td class="table-cell text-slate-400"><%= scan.scan_date&.strftime("%d %b %Y") || "—" %></td>
+                <td class="table-cell"><span class="font-mono text-xs bg-slate-700 px-2 py-0.5 rounded"><%= scan.scan_type || "—" %></span></td>
+                <td class="table-cell"><span class="badge-<%= scan.status %>"><%= scan.status.capitalize %></span></td>
+                <td class="table-cell">
+                  <% if scan.segmentation_result&.mean_dice %>
+                    <span class="text-green-400 font-mono"><%= (scan.segmentation_result.mean_dice * 100).round(1) %>%</span>
+                  <% else %>—<% end %>
+                </td>
+                <td class="table-cell text-right">
+                  <%= link_to "View", scan, class: "text-xs text-cardiac-400 hover:text-cardiac-300" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <p class="text-slate-500 text-sm text-center py-6">No scans for this patient yet.</p>
+        <%= link_to "Upload first scan →", new_patient_scan_path(@patient), class: "block text-center text-cardiac-400 hover:underline text-sm" %>
+      <% end %>
+    </div>
+  </div>
+</div>

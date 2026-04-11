@@ -1,0 +1,5 @@
+en:
+  hello: "Hello world"
+  app:
+    name: "CardiacSeg AI"
+    tagline: "Cardiac MRI Segmentation with Generative Augmentation"

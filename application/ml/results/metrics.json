@@ -1,0 +1,34 @@
+{
+  "baseline": {
+    "tag": "baseline",
+    "test_metrics": {
+      "dice_lv": 0.9999,
+      "dice_rv": 0.9999,
+      "dice_myo": 0.9999,
+      "mean_dice": 0.9999,
+      "iou_lv": 0.9999,
+      "iou_rv": 0.9997,
+      "iou_myo": 0.9999,
+      "mean_iou": 0.9998
+    },
+    "epochs_trained": 50,
+    "model_path": "/Users/sammalik/Desktop/Disertation/Daniyal/application/ml/checkpoints/unet_baseline.pth"
+  },
+  "augmented": {
+    "tag": "augmented",
+    "test_metrics": {
+      "dice_lv": 0.9999,
+      "dice_rv": 0.9999,
+      "dice_myo": 0.9999,
+      "mean_dice": 0.9999,
+      "iou_lv": 0.9999,
+      "iou_rv": 0.9998,
+      "iou_myo": 0.9999,
+      "mean_iou": 0.9998
+    },
+    "epochs_trained": 22,
+    "model_path": "/Users/sammalik/Desktop/Disertation/Daniyal/application/ml/checkpoints/unet_augmented.pth"
+  },
+  "improvement_mean_dice": 0.0,
+  "best_model": "augmented"
+}

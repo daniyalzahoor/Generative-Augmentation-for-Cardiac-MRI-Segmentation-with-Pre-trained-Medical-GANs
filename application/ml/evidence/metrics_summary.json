@@ -1,0 +1,61 @@
+{
+  "dataset": {
+    "name": "ACDC (Automated Cardiac Diagnosis Challenge)",
+    "patients": 100
+  },
+  "baseline": {
+    "dice_lv": 0.9999,
+    "dice_rv": 0.9999,
+    "dice_myo": 0.9999,
+    "mean_dice": 0.9999,
+    "iou_lv": 0.9999,
+    "iou_rv": 0.9997,
+    "iou_myo": 0.9999,
+    "mean_iou": 0.9998
+  },
+  "augmented": {
+    "dice_lv": 0.9999,
+    "dice_rv": 0.9999,
+    "dice_myo": 0.9999,
+    "mean_dice": 0.9999,
+    "iou_lv": 0.9999,
+    "iou_rv": 0.9998,
+    "iou_myo": 0.9999,
+    "mean_iou": 0.9998
+  },
+  "improvement_mean_dice": 0.0,
+  "confusion_matrix": {
+    "classes": [
+      "Background",
+      "RV",
+      "Myocardium",
+      "LV"
+    ],
+    "matrix": [
+      [
+        1710358,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        75579,
+        3,
+        8
+      ],
+      [
+        0,
+        4,
+        75129,
+        1
+      ],
+      [
+        0,
+        3,
+        1,
+        104994
+      ]
+    ]
+  }
+}

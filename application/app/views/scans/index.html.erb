@@ -1,0 +1,82 @@
+<% content_for :page_title do %>MRI Scans<% end %>
+
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-white">MRI Scans</h1>
+      <p class="text-sm text-slate-400"><%= @scans.count %> scans total</p>
+    </div>
+    <%= link_to new_scan_path, class: "btn-primary" do %>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+      </svg>
+      Upload Scan
+    <% end %>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex gap-2 flex-wrap">
+    <%= link_to "All", scans_path, class: "px-3 py-1.5 rounded-lg text-xs font-medium #{params[:status].blank? ? 'bg-cardiac-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}" %>
+    <% ["pending", "processing", "completed", "failed"].each do |s| %>
+      <%= link_to s.capitalize, scans_path(status: s),
+          class: "px-3 py-1.5 rounded-lg text-xs font-medium #{params[:status] == s ? 'bg-cardiac-600 text-white' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'}" %>
+    <% end %>
+  </div>
+
+  <div class="card overflow-hidden">
+    <table class="w-full">
+      <thead>
+        <tr class="border-b border-slate-700">
+          <th class="table-header text-left">Patient</th>
+          <th class="table-header text-left">Type</th>
+          <th class="table-header text-left">Scan Date</th>
+          <th class="table-header text-left">Status</th>
+          <th class="table-header text-left">Dice LV</th>
+          <th class="table-header text-left">Dice RV</th>
+          <th class="table-header text-left">Dice Myo</th>
+          <th class="table-header text-left">Mean Dice</th>
+          <th class="table-header text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-700">
+        <% if @scans.any? %>
+          <% @scans.each do |scan| %>
+            <tr class="hover:bg-slate-700/30 transition-colors">
+              <td class="table-cell font-medium">
+                <%= link_to scan.patient&.name || "—", scan.patient || "#", class: "text-cardiac-400 hover:underline" %>
+              </td>
+              <td class="table-cell">
+                <span class="font-mono text-xs bg-slate-700 px-2 py-0.5 rounded"><%= scan.scan_type || "—" %></span>
+              </td>
+              <td class="table-cell text-slate-400"><%= scan.scan_date&.strftime("%d %b %Y") || "—" %></td>
+              <td class="table-cell">
+                <span class="badge-<%= scan.status %>"><%= scan.status.capitalize %></span>
+              </td>
+              <% r = scan.segmentation_result %>
+              <td class="table-cell font-mono text-red-400"><%= r&.dice_lv ? "#{(r.dice_lv * 100).round(1)}%" : "—" %></td>
+              <td class="table-cell font-mono text-blue-400"><%= r&.dice_rv ? "#{(r.dice_rv * 100).round(1)}%" : "—" %></td>
+              <td class="table-cell font-mono text-green-400"><%= r&.dice_myo ? "#{(r.dice_myo * 100).round(1)}%" : "—" %></td>
+              <td class="table-cell font-mono text-white font-semibold"><%= r&.mean_dice ? "#{(r.mean_dice * 100).round(1)}%" : "—" %></td>
+              <td class="table-cell text-right">
+                <div class="flex items-center justify-end gap-3">
+                  <%= link_to "View", scan, class: "text-xs text-cardiac-400 hover:text-cardiac-300" %>
+                  <% unless scan.completed? %>
+                    <%= button_to "Segment", segment_scan_path(scan), method: :post,
+                        class: "text-xs text-yellow-400 hover:text-yellow-300" %>
+                  <% end %>
+                  <%= link_to "Delete", scan, data: { turbo_method: :delete, turbo_confirm: "Delete this scan?" }, class: "text-xs text-red-500 hover:text-red-400" %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <tr>
+            <td colspan="9" class="text-center py-12 text-slate-500 text-sm">
+              No scans found. <%= link_to "Upload a scan →", new_scan_path, class: "text-cardiac-400 hover:underline" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
