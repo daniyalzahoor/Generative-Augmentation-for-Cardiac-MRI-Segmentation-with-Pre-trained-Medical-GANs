@@ -7,7 +7,7 @@ Endpoints:
   GET  /model_info        - model architecture and training details
   GET  /generate_synthetic - generate a synthetic cardiac MRI image
 
-Runs on port 5000, CORS enabled for Rails app on localhost:3000.
+Runs on port 8000, CORS enabled for Rails app on localhost:3000.
 """
 
 import base64

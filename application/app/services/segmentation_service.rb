@@ -1,16 +1,22 @@
 class SegmentationService
-  PYTHON_API_URL = ENV.fetch("PYTHON_API_URL", "http://localhost:5000")
+  PYTHON_API_URL = ENV.fetch("PYTHON_API_URL", "http://localhost:8000")
 
   # -- Segment a scan ---------------------------------------------------------
   def self.segment(scan)
     raise ArgumentError, "Scan has no attached image" unless scan.image.attached?
 
     image_data = scan.image.download
-    response   = HTTParty.post(
+    ext = File.extname(scan.original_filename.presence || "scan.png").presence || ".png"
+    tmpfile = Tempfile.new(["scan", ext])
+    tmpfile.binmode
+    tmpfile.write(image_data)
+    tmpfile.rewind
+
+    response = HTTParty.post(
       "#{PYTHON_API_URL}/segment",
       multipart:  true,
       body: {
-        file:           { iodata: image_data, filename: scan.original_filename || "scan.png", content_type: "image/png" },
+        file:           tmpfile,
         return_mask:    "true",
         return_overlay: "true",
       },
@@ -49,6 +55,9 @@ class SegmentationService
     scan.mark_failed!
     Rails.logger.error "SegmentationService#segment failed: #{e.message}"
     raise
+  ensure
+    tmpfile&.close
+    tmpfile&.unlink
   end
 
   # -- Health check -----------------------------------------------------------
@@ -102,7 +111,8 @@ class SegmentationService
       mean_dice:       nil,
       mean_iou:        nil,
       processing_time: (0.1 + rand * 0.3).round(3),
-      model_version:   "CardiacSeg-v1.0",
+      model_version:   "CardiacSeg-v1.0 (demo)",
+      overlay_image:   generate_demo_overlay_base64,
       raw_metrics:     {}.to_json,
     )
     # Compute mean
@@ -111,5 +121,36 @@ class SegmentationService
     result.save!
     scan.mark_completed!
     result
+  end
+
+  # -- Generate synthetic overlay PNG for demo mode --------------------------
+  def self.generate_demo_overlay_base64
+    require "tempfile"
+    require "base64"
+
+    tmpfile = Tempfile.new(["demo_overlay", ".png"])
+    MiniMagick::Tool::Convert.new do |cmd|
+      cmd.size "256x256"
+      cmd << "xc:#111111"
+      # RV — blue, left side
+      cmd.fill "#3264E6"
+      cmd.draw "circle 88,128 88,100"
+      # LV — red, right side
+      cmd.fill "#DC3232"
+      cmd.draw "circle 158,128 158,100"
+      # Myocardium ring — green, surrounding LV
+      cmd.fill "none"
+      cmd.stroke "#32C850"
+      cmd.strokewidth "10"
+      cmd.draw "circle 158,128 158,72"
+      cmd << tmpfile.path
+    end
+    Base64.strict_encode64(File.binread(tmpfile.path))
+  rescue => e
+    Rails.logger.warn "SegmentationService#generate_demo_overlay_base64 failed: #{e.message}"
+    nil
+  ensure
+    tmpfile&.close
+    tmpfile&.unlink
   end
 end

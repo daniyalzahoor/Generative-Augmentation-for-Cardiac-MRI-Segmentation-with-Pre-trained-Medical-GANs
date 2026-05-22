@@ -122,11 +122,11 @@ GOOD_IOU_THRESHOLD = 0.60
 # FastAPI settings
 # ---------------------------------------------
 API_HOST = "0.0.0.0"
-API_PORT = 5000
+API_PORT = 8000
 ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "http://localhost:5000",
+    "http://localhost:8000",
 ]
 
 # ---------------------------------------------

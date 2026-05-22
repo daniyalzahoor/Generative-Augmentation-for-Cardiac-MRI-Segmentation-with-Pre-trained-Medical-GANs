@@ -15,6 +15,7 @@ module CardiacSegApp
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `engines`.
     config.autoload_lib(ignore: %w[assets tasks])
+    config.hosts << "paver-crawlers-overspend.ngrok-free.dev"
 
     # Configuration for the application, engines, and railties goes here.
     #

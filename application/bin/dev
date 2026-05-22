@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")/.."
+
+echo "Building Tailwind CSS..."
+bin/rails tailwindcss:build
+
+if command -v foreman &>/dev/null; then
+  exec foreman start -f Procfile
+else
+  echo "Install foreman (gem install foreman) for css + web + api together."
+  echo "Starting Rails only; run 'bin/rails tailwindcss:watch' in another terminal."
+  exec bin/rails server -p 3000
+fi

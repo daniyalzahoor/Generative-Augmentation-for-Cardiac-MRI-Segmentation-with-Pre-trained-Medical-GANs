@@ -40,8 +40,8 @@ if [ ! -f "$VENV_DIR/.deps_installed" ]; then
 fi
 
 echo ""
-echo "Starting FastAPI server on http://localhost:5000"
-echo "API docs at http://localhost:5000/docs"
+echo "Starting FastAPI server on http://localhost:8000"
+echo "API docs at http://localhost:8000/docs"
 echo "Press Ctrl+C to stop"
 echo ""
 
@@ -49,7 +49,7 @@ echo ""
 cd "$ML_DIR"
 python3 -m uvicorn inference.api:app \
   --host 0.0.0.0 \
-  --port 5000 \
+  --port 8000 \
   --reload \
   --reload-dir . \
   --log-level info

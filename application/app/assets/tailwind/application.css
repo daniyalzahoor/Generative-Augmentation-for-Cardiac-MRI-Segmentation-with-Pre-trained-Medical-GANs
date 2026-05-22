@@ -1,6 +1,8 @@
-/* tailwindcss-rails v4 input — compiled to app/assets/builds/tailwind.css during assets:precompile.
-   The app also loads Tailwind via CDN in the layout; this file keeps the Docker/Rails asset pipeline happy. */
 @import "tailwindcss";
+
+@source "../../../app/views";
+@source "../../../app/helpers";
+@source "../../../app/javascript";
 
 @theme {
   --color-cardiac-50: #f0f7ff;
@@ -13,4 +15,52 @@
   --color-cardiac-700: #0042a6;
   --color-cardiac-800: #053a89;
   --color-cardiac-900: #0a2f6e;
+}
+
+@layer components {
+  .sidebar-link {
+    @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-all duration-150 text-sm font-medium;
+  }
+  .sidebar-link.active {
+    @apply bg-cardiac-700 text-white;
+  }
+  .stat-card {
+    @apply bg-slate-800 border border-slate-700 rounded-xl p-5;
+  }
+  .badge-pending {
+    @apply inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-600 text-slate-200;
+  }
+  .badge-processing {
+    @apply inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-900 text-yellow-300 animate-pulse;
+  }
+  .badge-completed {
+    @apply inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-green-900 text-green-300;
+  }
+  .badge-failed {
+    @apply inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-red-900 text-red-300;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-cardiac-600 hover:bg-cardiac-700 text-white font-medium rounded-lg transition-colors text-sm;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium rounded-lg transition-colors text-sm;
+  }
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-4 py-2 bg-red-800 hover:bg-red-700 text-white font-medium rounded-lg transition-colors text-sm;
+  }
+  .form-input {
+    @apply w-full bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-cardiac-500 focus:border-transparent placeholder-slate-400;
+  }
+  .form-label {
+    @apply block text-sm font-medium text-slate-300 mb-1;
+  }
+  .card {
+    @apply bg-slate-800 border border-slate-700 rounded-xl;
+  }
+  .table-header {
+    @apply bg-slate-700/50 text-slate-300 text-xs font-semibold uppercase tracking-wider px-4 py-3;
+  }
+  .table-cell {
+    @apply px-4 py-3 text-sm text-slate-200;
+  }
 }

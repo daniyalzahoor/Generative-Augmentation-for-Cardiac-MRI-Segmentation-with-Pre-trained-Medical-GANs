@@ -22,6 +22,9 @@ class ScansController < ApplicationController
     @scan = MriScan.new(scan_params)
     @scan.status = "pending"
     if @scan.save
+      if @scan.original_filename.blank? && @scan.image.attached?
+        @scan.update_column(:original_filename, @scan.image.blob.filename.to_s)
+      end
       if params[:auto_segment] == "1"
         SegmentationJob.perform_later(@scan.id)
         @scan.mark_processing!
